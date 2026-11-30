@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Survival &amp; Evolution — Map Editor &amp; Test Play</title>
+<link rel="stylesheet" href="style.css">
+
+</head>
+<body>
+
+<div id="top-bar">
+  <div class="panel">
+    <button id="modeBtn" style="display:none;">SWITCH TO TEST PLAY</button>
+    <button id="viewToggleBtn" style="display:none;">View: 2D Top</button>
+    <button id="mapToggleBtn" style="display:none;">Map (M)</button>
+    <button id="unifiedMenuBtn" style="display:none;">Inventory (I)<span id="menuBadge" class="badge">0</span></button>
+    <span id="xpHudBadge" style="display:none; font-size:12px; font-weight:700; color:#6fd199; padding:0 4px;">XP: 0/100</span>
+    <span id="coords" style="font-size:12px; color:#9aa2ae; padding:0 4px;">X: 6000, Y: 6000</span>
+  </div>
+
+  <div class="panel" id="editorFilePanel">
+    <button id="clearBtn">Reset Map</button>
+    <button id="importBtn">Load Map</button>
+    <button id="exportBtn">Save Map</button>
+    <button id="saveNewBtn">Save New Map</button>
+    <input type="file" id="fileInput" accept=".json" style="display:none;">
+    <button id="helpBtn">Help</button>
+  </div>
+
+  <div class="panel" id="playActionsPanel" style="display:none;">
+    <button id="sneakBtn">Sneak: OFF (Tab)</button>
+    <button id="bedBtn">Rest Bed (B)</button>
+    <button id="denBtn">Den (O)</button>
+    <button id="timeScaleBtn" style="display:none;">Clock: 1x</button>
+    <span id="droughtStatus" style="font-size:11px; color:#8ce673; font-weight:700;">Climate: Normal</span>
+    <span id="survivalTimer" style="font-size:11px; color:#b8c0cc;">Active: 0.00h / 1h</span>
+    <button id="helpBtnPlay" onclick="document.getElementById('helpDropdown').style.display = document.getElementById('helpDropdown').style.display === 'flex' ? 'none' : 'flex';">Help</button>
+  </div>
+</div>
+
+<div id="omniDietBar">
+  <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700;">
+    <span style="color:#5cd65c;">&#9668; 30 Flora (Herbivore)</span>
+    <span id="omniDietStatus" style="color:#5ca8e6;">OMNIVORE (0 / 30)</span>
+    <span style="color:#ff4d4d;">30 Meat (Carnivore) &#9658;</span>
+  </div>
+  <div class="omni-track">
+    <div id="omniDietMarker" class="omni-marker" style="left:50%;"></div>
+  </div>
+</div>
+
+<div id="statusBanner"></div>
+
+<div id="ceremonyCenterBanner">
+  <div id="ceremonyCenterTitle">Witness THE TOTAL PACKAGE!</div>
+  <div id="ceremonyCenterBody">Through relentless hunger, drought, an eternity of patient adaptation and evolution.<br>One creature has dominated all that this harsh land has thrown at them.<br>The valley and all its creatures pay their respects to this unbreakable spirit.......</div>
+  <div id="ceremonyCenterSub">20.0s remaining</div>
+</div>
+
+<div id="deathOverlayBanner">
+  <div id="deathQuoteText"></div>
+  <div id="deathTimerText">Respawning in 10.0s...</div>
+</div>
+
+<div id="introCrawlOverlay">
+  <div id="introCrawlViewport">
+    <div id="introCrawlStream">
+      <h2>SURVIVAL &amp; EVOLUTION</h2>
+      <p>You enter an untamed living world where every creature shapes its own survival through instinct, adaptation, and bloodline.</p>
+      <p>For your first 60 seconds in this world, predator aggression is held back so you can find cover, test your movement, and begin building a bloodline.</p>
+      <p>Eat flora or meat to recover health and stamina, drink from rivers and pools to stay hydrated, and use dens or resting beds when you need shelter.</p>
+      <p>Every action carries a trade-off: larger bodies bring toughness and knockback mass at the cost of speed, while sprinting draws attention and drains stamina.</p>
+      <p>Survive across time, earn evolution and skill points, pass traits to offspring, and carve your place in the ecosystem.</p>
+    </div>
+  </div>
+  <button id="skipIntroBtn" class="active">Continue</button>
+</div>
+
+<div id="helpDropdown">
+  <div style="display:flex; justify-content:space-between; align-items:center;">
+    <strong style="font-size:13px; color:#6fd199;">Controls &amp; Survival Guide</strong>
+    <button id="closeHelpBtn" style="padding:2px 7px; font-size:11px;">&#10005;</button>
+  </div>
+  <div class="help-row"><span class="help-key">Mouse / WASD</span><span id="hkMove">Aim &amp; Move (W A S D)</span></div>
+  <div class="help-row"><span class="help-key">Primary Strike</span><span id="hkPrimary">F</span></div>
+  <div class="help-row"><span class="help-key">Diet Active Skill</span><span id="hkSecondary">G</span></div>
+  <div class="help-row"><span class="help-key">Sprint</span><span id="hkSprint">Space</span></div>
+  <div class="help-row"><span class="help-key">Sneak Toggle</span><span id="hkSneak">Tab</span></div>
+  <div class="help-row"><span class="help-key">Breed Signals</span><span id="hkEmotes">Q / E / R</span></div>
+  <div class="help-row"><span class="help-key">Inventory Menu</span><span id="hkMenu">I</span></div>
+  <div class="help-row"><span class="help-key">View / Map / Bed / Den</span><span id="hkMisc">V / M / B / O</span></div>
+</div>
+
+<div id="controls-hint">Left-Click: Paint / Place | Right-Click Drag: Pan Camera | Scroll Wheel: Zoom</div>
+
+<div id="skillHotbar"></div>
+
+<div id="palette">
+  <button class="tool-btn active" data-tool="grassland"><span class="swatch" style="background:#2d4739;"></span>Grassland</button>
+  <button class="tool-btn" data-tool="jungle"><span class="swatch" style="background:#1c3627;"></span>Jungle</button>
+  <button class="tool-btn" data-tool="river"><span class="swatch" style="background:#224b6e;"></span>River / Water</button>
+  <button class="tool-btn" data-tool="mountain"><span class="swatch" style="background:#4b4f56;"></span>Mountain Rock</button>
+  <button class="tool-btn" data-tool="raise_terrain">Raise +1 Elev</button>
+  <button class="tool-btn" data-tool="lower_terrain">Lower -1 Elev</button>
+  <button class="tool-btn" data-tool="rock">Place Rock</button>
+  <button class="tool-btn" data-tool="dirt"><span class="swatch" style="background:#59422b;"></span>Dirt</button>
+  <button class="tool-btn" data-tool="bush">Place Tall Brush</button>
+  <button class="tool-btn" data-tool="grass_tree">Place Grass Tree</button>
+  <button class="tool-btn" data-tool="jungle_tree">Place Jungle Tree</button>
+  <button class="tool-btn" data-tool="erase_obs">Erase Obstacle</button>
+  <button class="tool-btn" data-tool="spawn">Add Spawn Point</button>
+  <button class="tool-btn" data-tool="ceremony_pin">Ceremony Pin</button>
+  <button id="randomRotBtn" class="tool-btn active" type="button">Random Rot: ON</button>
+  <div style="display:flex; align-items:center; gap:5px; font-size:12px; margin-left:4px;">
+    <span>Brush:</span>
+    <input type="range" id="brushSize" min="1" max="8" value="3" style="width:70px;">
+    <span id="sizeVal">3</span>
+  </div>
+</div>
+
+<div id="unifiedMenuModal" class="modal-backdrop">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div>
+        <strong style="font-size:14px;">Inventory &amp; Creature Management</strong>
+        <span style="font-size:11px; color:#9aa2ae; margin-left:8px;">Evo Points: <b id="modalPts" style="color:#6fd199;">0</b> | Next Evo: <b id="nextMilestoneHrs">1</b>h</span>
+      </div>
+      <button id="closeUnifiedMenuBtn">&#10005;</button>
+    </div>
+    <div class="menu-tabs">
+      <button class="menu-tab-btn active" data-utab="skills">Skills<span id="spTabCount" class="badge">0</span></button>
+      <button class="menu-tab-btn" data-utab="evolve">Evolution<span id="epTabCount" class="badge">0</span></button>
+      <button class="menu-tab-btn" data-utab="achievements">Achievements<span id="achTabCount" class="badge">0/23</span></button>
+      <button class="menu-tab-btn" data-utab="appearance">Appearance</button>
+      <button class="menu-tab-btn" data-utab="nursery">Nursery<span id="nursTabCount" class="badge">0</span></button>
+
+      <button class="menu-tab-btn" data-utab="keybinds">Keybinds</button>
+      <button class="menu-tab-btn" data-utab="account">Account</button>
+    </div>
+
+    <div class="modal-body">
+      <div id="utab-skills" class="utab-pane"></div>
+
+      <div id="utab-evolve" class="utab-pane" style="display:none;">
+        <div id="evoTooltipBox">Hover or focus a trait or <b>-1 / +1</b> button to inspect exact stat changes and trade-offs.</div>
+        <div id="upgradeList"></div>
+      </div>
+
+      <div id="utab-achievements" class="utab-pane" style="display:none;"></div>
+
+      <div id="utab-appearance" class="utab-pane" style="display:none;"></div>
+
+      <div id="utab-nursery" class="utab-pane" style="display:none;">
+        <div class="subtabs">
+          <button id="tabPersonalBtn" class="active">Personal (<span id="persTabCount">0</span>)</button>
+          <button id="tabHerdBtn">AI Herd (<span id="herdTabCount">0/4</span>)</button>
+          <button id="tabPublicBtn">Public (<span id="pubTabCount">0</span>)</button>
+        </div>
+        <p id="nurseryDesc" style="font-size:12px; color:#9aa2ae; margin-bottom:10px;"></p>
+        <div id="nurseryList"></div>
+      </div>
+
+      <div id="utab-build" class="utab-pane" style="display:none;"></div>
+      <div id="utab-keybinds" class="utab-pane" style="display:none;"></div>
+      <div id="utab-account" class="utab-pane" style="display:none;"></div>
+    </div>
+  </div>
+</div>
+
+<div id="offspringChoiceModal" class="modal-backdrop">
+  <div class="modal-box" style="width:460px;">
+    <div class="modal-header">
+      <strong style="font-size:14px; color:#ff85c0;">Offspring Born! Choose Bloodline Action</strong>
+    </div>
+    <div class="modal-body">
+      <div id="offspringChoiceSummary" class="card-item" style="flex-direction:column; align-items:flex-start; margin-bottom:12px;"></div>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button id="choiceKeepBtn">Save to Personal Nursery (Keep for Later)</button>
+        <button id="choiceHerdBtn">Join AI Herd / Pack (<span id="herdCapLabel">0/4</span> slots)</button>
+        <button id="choicePublicBtn">Share to Community Public Nursery</button>
+        <button id="choicePlayNowBtn" class="active">Play As Offspring Now (Release Current Creature)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="herdSwapModal" class="modal-backdrop">
+  <div class="modal-box" style="width:480px;">
+    <div class="modal-header">
+      <strong style="font-size:14px; color:#e6a23c;">AI Herd Full (4/4) — Retire One Packmate</strong>
+      <button id="cancelHerdSwapBtn">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:12px; color:#9aa2ae; margin-bottom:10px;">Choose a packmate to retire so your new offspring can join your active herd.</p>
+      <div id="herdSwapList"></div>
+    </div>
+  </div>
+</div>
+
+<div id="abandonedDenModal" class="modal-backdrop">
+  <div class="modal-box" style="width:440px;">
+    <div class="modal-header">
+      <strong style="font-size:14px; color:#e6c24d;">Unowned Den Found</strong>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:12px; color:#cfd5df; margin-bottom:12px; line-height:1.5;">
+        You are inside a den whose previous owner dug a newer den elsewhere. Would you like to claim ownership of this den, or step out and let it collapse?
+      </p>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button id="leaveAbandonedDenBtn" class="danger">Leave &amp; Collapse</button>
+        <button id="claimAbandonedDenBtn" class="active">Claim This Den</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="offlineDeathModal" class="modal-backdrop">
+  <div class="modal-box" style="width:460px;">
+    <div class="modal-header">
+      <strong style="font-size:14px; color:#ff8573;">Your Previous Creature Fell While Offline</strong>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:12px; color:#cfd5df; margin-bottom:12px; line-height:1.5;">
+        Select how you would like to continue in the live world:
+      </p>
+      <div id="offlineDeathChoices" style="display:flex; flex-direction:column; gap:8px;"></div>
+    </div>
+  </div>
+</div>
+
+
+<div id="groupMenuModal" class="modal-backdrop">
+  <div class="modal-box" style="width:460px;">
+    <div class="modal-header">
+      <strong style="font-size:14px; color:#6fd199;">Multiplayer Group &amp; Online Players</strong>
+      <button id="closeGroupMenuBtn">&#10005;</button>
+    </div>
+    <div class="modal-body">
+      <div id="groupMembersSummary" style="margin-bottom:10px; padding:8px 10px; border-radius:6px; background:#151920; border:1px solid rgba(255,255,255,0.08);"></div>
+      <div style="font-size:11.5px; color:#9aa2ae; margin-bottom:6px;">Select an online player to send a group request:</div>
+      <div id="groupPlayerList" style="display:flex; flex-direction:column; gap:6px; max-height:280px; overflow-y:auto;"></div>
+    </div>
+  </div>
+</div>
+
+<div id="groupInviteModal" class="modal-backdrop">
+  <div class="modal-box" style="width:420px;">
+    <div class="modal-header">
+      <strong style="font-size:14px; color:#6fd199;">Group Invitation</strong>
+    </div>
+    <div class="modal-body">
+      <p id="groupInviteText" style="font-size:13px; color:#e6e8ec; margin-bottom:14px; line-height:1.5;"></p>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button id="declineGroupInviteBtn" class="danger">Decline</button>
+        <button id="acceptGroupInviteBtn" class="active">Accept Group</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<canvas id="canvas"></canvas>
+
+<script src="creatures.js"></script>
+<script src="world.js"></script>
+<script>window.LIVE_SERVER_WS_URL = 'wss://cragg-game-server.onrender.com'; </script>
+<script src="main.js"></script>
+</body>
+</html>
